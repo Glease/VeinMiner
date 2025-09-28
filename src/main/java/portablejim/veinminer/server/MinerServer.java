@@ -41,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 
 public class MinerServer {
-
+    public static final ThreadLocal<Integer> IS_MINING = ThreadLocal.withInitial(() -> 0);
     private final Set<MinerInstance> minerInstances;
     private ConcurrentHashMap<EntityPlayerMP, MinerInstance> playerMinerInstances;
     private HashSet<UUID> clientPlayers;
@@ -75,7 +75,7 @@ public class MinerServer {
         int eZ = (int) Math.floor(entity.posZ);
         Point p = new Point(eX, eY, eZ);
 
-        if(!EntityItem.class.isInstance(entity)) {
+        if(!(entity instanceof EntityItem)) {
             return;
         }
         EntityItem entityItem = (EntityItem) entity;

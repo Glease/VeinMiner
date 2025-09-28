@@ -271,38 +271,43 @@ public class MinerInstance {
     }
 
     private int mineBlock(int x, int y, int z) {
-        int mineSuccessful = 0;
-        Point newPoint = new Point(x, y, z);
-        BlockID newBlock = new BlockID(world, x , y, z );
-        ConfigurationSettings configurationSettings = serverInstance.getConfigurationSettings();
-        startBlacklist.add(newPoint);
-        if(mineAllowed(newBlock, newPoint, configurationSettings)) {
-            mineSuccessful = mineSuccessful | 1;
-            awaitingEntityDrop.add(newPoint);
-            boolean success = player.theItemInWorldManager.tryHarvestBlock(x, y, z);
-            numBlocksMined++;
+        try {
+            MinerServer.IS_MINING.set(MinerServer.IS_MINING.get() + 1);
+            int mineSuccessful = 0;
+            Point newPoint = new Point(x, y, z);
+            BlockID newBlock = new BlockID(world, x , y, z );
+            ConfigurationSettings configurationSettings = serverInstance.getConfigurationSettings();
+            startBlacklist.add(newPoint);
+            if(mineAllowed(newBlock, newPoint, configurationSettings)) {
+                mineSuccessful = mineSuccessful | 1;
+                awaitingEntityDrop.add(newPoint);
+                boolean success = player.theItemInWorldManager.tryHarvestBlock(x, y, z);
+                numBlocksMined++;
 
-            if(!player.capabilities.isCreativeMode) {
-                takeHunger();
-                takeExperience();
+                if(!player.capabilities.isCreativeMode) {
+                    takeHunger();
+                    takeExperience();
+                }
+
+                VeinminerPostUseTool toolUsedEvent = new VeinminerPostUseTool(player, newPoint);
+                MinecraftForge.EVENT_BUS.post(toolUsedEvent);
+
+                // Only go ahead if block was destroyed. Stops mining through protected areas.
+                VeinminerHarvestFailedCheck continueCheck = new VeinminerHarvestFailedCheck(player, newPoint, targetBlock.name, targetBlock.metadata);
+                MinecraftForge.EVENT_BUS.post(continueCheck);
+                if (success || continueCheck.allowContinue.isAllowed()) {
+                    mineSuccessful = mineSuccessful | 2;
+                    postSuccessfulBreak(newPoint);
+                    awaitingEntityDrop.remove(newPoint);
+                } else {
+                    awaitingEntityDrop.remove(newPoint);
+                }
             }
 
-            VeinminerPostUseTool toolUsedEvent = new VeinminerPostUseTool(player, newPoint);
-            MinecraftForge.EVENT_BUS.post(toolUsedEvent);
-
-            // Only go ahead if block was destroyed. Stops mining through protected areas.
-            VeinminerHarvestFailedCheck continueCheck = new VeinminerHarvestFailedCheck(player, newPoint, targetBlock.name, targetBlock.metadata);
-            MinecraftForge.EVENT_BUS.post(continueCheck);
-            if (success || continueCheck.allowContinue.isAllowed()) {
-                mineSuccessful = mineSuccessful | 2;
-                postSuccessfulBreak(newPoint);
-                awaitingEntityDrop.remove(newPoint);
-            } else {
-                awaitingEntityDrop.remove(newPoint);
-            }
+            return mineSuccessful;
+        } finally {
+            MinerServer.IS_MINING.set(MinerServer.IS_MINING.get() - 1);
         }
-
-        return mineSuccessful;
     }
 
 
@@ -401,8 +406,8 @@ public class MinerInstance {
                 world.spawnEntityInWorld(newEntityItem);
                 numItems -= itemStack.getMaxStackSize();
             }
-            ItemStack newItemStack = GameRegistry.findItemStack(itemNames[0], itemNames[1], numItems);
-            newItemStack.setItemDamage(itemStack.getDamage());
+            ItemStack newItemStack = templateStack.copy();
+            newItemStack.stackSize = numItems;
             EntityItem newEntityItem = new EntityItem(world, initalBlock.getX() + 0.5F, initalBlock.getY() + 0.5F, initalBlock.getZ() + 0.5F, newItemStack);
             world.spawnEntityInWorld(newEntityItem);
         }

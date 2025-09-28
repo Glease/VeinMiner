@@ -96,14 +96,7 @@ public class EntityDropHook {
         isBlock = GameRegistry.findBlock(uniqueId.modId, uniqueId.name) != null;
         isItem = GameRegistry.findItem(uniqueId.modId, uniqueId.name) != null;
 
-        StackTraceElement[] stackTrace = (new Throwable()).getStackTrace();
-        boolean veinminerMethod = false;
-        for(StackTraceElement element : stackTrace) {
-            if(MinerInstance.class.getCanonicalName().equals(element.getClassName()) && "mineBlock".equals(element.getMethodName())) {
-                veinminerMethod = true;
-                break;
-            }
-        }
+        boolean veinminerMethod = MinerServer.IS_MINING.get() > 0;
 
         //new MinerServer();
         if((isBlock || isItem) && veinminerMethod) {
