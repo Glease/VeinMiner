@@ -387,14 +387,16 @@ public class MinerInstance {
             ItemStackID itemStack = schedDrop.getKey();
             String[] itemNames = itemStack.getItemId().split(":", 2);
 
-            if(itemNames.length < 2 || GameRegistry.findItemStack(itemNames[0], itemNames[1], 1) == null) {
+            ItemStack templateStack = GameRegistry.findItemStack(itemNames[0], itemNames[1], 1);
+            if(itemNames.length < 2 || templateStack == null) {
                 continue;
             }
+            templateStack.setItemDamage(itemStack.getDamage());
 
             int numItems = schedDrop.getValue();
             while (numItems > itemStack.getMaxStackSize()) {
-                ItemStack newItemStack = GameRegistry.findItemStack(itemNames[0], itemNames[1], itemStack.getMaxStackSize());
-                newItemStack.setItemDamage(itemStack.getDamage());
+                ItemStack newItemStack = templateStack.copy();
+                newItemStack.stackSize = itemStack.getMaxStackSize();
                 EntityItem newEntityItem = new EntityItem(world, initalBlock.getX() + 0.5F, initalBlock.getY() + 0.5F, initalBlock.getZ() + 0.5F, newItemStack);
                 world.spawnEntityInWorld(newEntityItem);
                 numItems -= itemStack.getMaxStackSize();
